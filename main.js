@@ -326,6 +326,21 @@ function tab(menuId) {
         menu.style.display = menu === selectedMenu ? "block" : "none";
     });
 }
+
+function setDarkMode(enabled) {
+    document.body.classList.toggle("dark-mode", enabled);
+    const themeToggle = document.getElementById("themeToggle");
+    themeToggle.textContent = enabled ? "Light mode" : "Dark mode";
+    themeToggle.setAttribute("aria-pressed", String(enabled));
+    localStorage.setItem("pointmanDarkMode", String(enabled));
+}
+
+const themeToggle = document.getElementById("themeToggle");
+themeToggle.addEventListener("click", () => {
+    setDarkMode(!document.body.classList.contains("dark-mode"));
+});
+setDarkMode(localStorage.getItem("pointmanDarkMode") === "true");
+
 if (document.getElementById("mainMenu")) tab("mainMenu");
 
 function compactize() {
