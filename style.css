@@ -1,3 +1,32 @@
+:root {
+    color-scheme: light;
+    --page-background: #ffffff;
+    --page-text: #000000;
+    --button-background: #efefef;
+    --button-text: #000000;
+    --button-border: #767676;
+}
+
+body.dark-mode {
+    color-scheme: dark;
+    --page-background: #171a1f;
+    --page-text: #f1f3f5;
+    --button-background: #303640;
+    --button-text: #f1f3f5;
+    --button-border: #68717d;
+}
+
+body {
+    background-color: var(--page-background);
+    color: var(--page-text);
+}
+
+button {
+    background-color: var(--button-background);
+    color: var(--button-text);
+    border: 1px solid var(--button-border);
+}
+
 .stacked-btn {
     display: block;
     margin-bottom: 4px;
@@ -24,6 +53,12 @@
 .btm-right-corner-text-but-a-little-higher {
     position: fixed;
     bottom: 30px;
+    right: 10px;
+}
+
+.btm-right-corner-text-but-a-little-more-higher {
+    position: fixed;
+    bottom: 50px;
     right: 10px;
 }
 
@@ -91,4 +126,9 @@
     opacity: 1;
     filter: none;
     background-color: #00b758;
+}
+
+body.dark-mode .achievement-square.locked {
+    background-color: #49515a;
+    border-color: #708090;
 }
