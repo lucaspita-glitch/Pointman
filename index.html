@@ -6,11 +6,14 @@
     </head>
     <body>
         <h1>Pointman</h1>
+        <p id="challengeStatus" hidden></p>
+        <button id="exitChallengeButton" onclick="exitChallenge()" hidden>Exit Challenge</button>
 
         <div id="navigateButtons" class="nav-buttons">
             <button onclick="tab('mainMenu')" class="nav-button">Main</button>
             <button id="compactizeNavButton" onclick="tab('compactizeMenu')" class="nav-button" hidden style="background-color: #104c2d; color: #00b758; border: #104c2d">Compactize</button>
             <button onclick="tab('achievementsMenu')" class="nav-button">Achievements</button>
+            <button id="challengesNavButton" onclick="tab('challengesMenu')" class="nav-button" hidden>Challenges</button>
         </div>
         <!-- MAIN MENU -->
         <div id="mainMenu" class="menu">
@@ -19,23 +22,38 @@
             <p class="stacked-txt" id="pointsPerClick">0 ppc</p>
             <p class="stacked-txt" id="clicksPerSecond">0 cps</p>
             <p class="stacked-txt" id="getPointsPerSecond">0 total pps</p>
-            <button id="getPoints" onclick="getPoints()">click me for points plox</button>
-            <br>
-            <button onclick="buyPointsPerClick()" id="buyPointsPerClick">More Points (Amount: 0) Cost: 50 Points</button>
-            <br>
+            <button id="getPoints" onclick="getPoints()">click me for points plox</button><br>
+            <button onclick="buyPointsPerClick()" id="buyPointsPerClick">More Points (Amount: 0) Cost: 50 Points</button><br>
             <button onclick="buyClicksPerSecond()" id="buyClicksPerSecond">Auto Points (Amount: 0, +1 cps) Cost: 150 Points</button>
 
             <p>Upgrades: </p>
-            <button class="stacked-btn" id="buyMoreAutoPoints" onclick="buyMoreAutoPoints()">More Auto Points 1(Auto Points adds +1 cps), Cost: 750 Points</button>
+            <button class="stacked-btn" id="buyMoreAutoPoints" onclick="buyMoreAutoPoints()">More Auto Points 1 (Auto Points adds +1 cps), Cost: 750 Points</button>
         </div>
         <!-- COMPACTIZE MENU -->
         <div id="compactizeMenu" class="menu" style="display: none;">
             <h4 id="compactPoints" style="color: #00b758;" class="stacked-txt">0 Compact Points</h4>
             <p>Compact Point Upgrades:</p>
-            <button class="center-text" id="buyTemporalRadiation" onclick="buyTemporalRadiation()" disabled>Temporal Radiation (Cost: 1 Compact Point) - Time played increases your cps. Currently: 1x</button>
-            <button class="center-text" id="buyMulticlick" onclick="buyMulticlick()" disabled>Multiclick (Cost: 2 Compact Points) - Compactizations increase ppc. Currently: 1x</button>
-            <button class="center-text" id="buyTemporalCompaction" onclick="buyTemporalCompaction()" disabled>Temporal Compaction (Cost: 5 Compact Points) - Time in current compactization run increases cps. Currently: 1x</button>
-            <button class="center-text" id="buyMorePact" onclick="buyMorePact()" disabled>More Pact (Cost: 8 Compact Points) - Doubles Compact Point gain. Currently: 2x</button>
+            <button class="center-text" id="buyTemporalRadiation" onclick="buyTemporalRadiation()" disabled>Temporal Radiation (Cost: 1 Compact Point) - Time played increases your cps. Currently: 1x</button><br>
+            <button class="center-text" id="buyMulticlick" onclick="buyMulticlick()" disabled>Multiclick (Cost: 2 Compact Points) - Compactizations increase ppc. Currently: 1x</button><br>
+            <button class="center-text" id="buyTemporalCompaction" onclick="buyTemporalCompaction()" disabled>Temporal Compaction (Cost: 5 Compact Points) - Time in current compactization run increases cps. Currently: 1x</button><br>
+            <button class="center-text" id="buyMorePact" onclick="buyMorePact()" disabled>More Pact (Cost: 8 Compact Points) - Doubles Compact Point gain. Currently: 2x</button><br>
+            <button class="center-text" id="buyUnlockChallenges" onclick="buyUnlockChallenges()" disabled><b>Unlock Challenges</b> (Cost: 20 Compact Points)</button>
+        </div>
+        <!-- CHALLENGES MENU -->
+        <div id="challengesMenu" class="menu" style="display: none;">
+            <h2>Challenges</h2>
+            <div class="challenge-grid">
+                <section id="challenge1Card" class="challenge-card">
+                    <h3>Challenge 1</h3>
+                    <p><span color: #00b758>Compactize</span> without clicking for points. You start with 150 points.<br>Reward: You always start compactization runs with 150 points.</p>
+                    <button type="button" onclick="startChallenge1()">Enter Challenge 1</button>
+                </section>
+                <section id="challenge2Card" class="challenge-card">
+                    <h3>Challenge 2</h3>
+                    <p>All upgrade costs scale 1.5x as fast.<br>Reward: Main upgrade costs scale 10% slower.</p>
+                    <button type="button" onclick="startChallenge2()">Enter Challenge 2</button>
+                </section>
+            </div>
         </div>
         <!-- ACHIEVEMENTS MENU -->
         <div id="achievementsMenu" class="menu achievementsMenu" style="display: none;">
@@ -66,12 +84,17 @@
                         <strong>Quite Compact Indeed</strong>
                         <span>Compactize 5 times</span>
                     </div>
+                    <div id="achievementNotSoVeryChallenging" class="achievement-square locked">
+                        <strong>Not So Very Challenging</strong>
+                        <span>Unlock Challenges</span>
+                    </div>
                 </div>
             </div>
         </div>
+        
         <p>Time Played: <span id="timePlayed">0</span> seconds</p>
         <p>Get 1e6 (1000000) points to unlock <span style="color: #00b758;">something special...</span></p>
-        <p class="corner-text">v1.2.1 Made by <i>Lucas Pita</i></p>
+        <p class="corner-text">v1.2.2 Made by <i>Lucas Pita</i></p>
         <button id="themeToggle" class="btm-right-corner-text-but-a-little-more-higher" type="button" aria-pressed="false">Dark mode</button>
 
         <button class="btm-right-corner-text" id="savegame" onclick="saveGame()">Save Game</button>
