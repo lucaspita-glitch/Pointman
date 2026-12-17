@@ -92,6 +92,59 @@ button {
     text-align: center;
 }
 
+#challengesMenu > h2 {
+    text-align: center;
+}
+
+.challenge-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    max-width: 700px;
+    margin: 24px auto;
+    padding: 0 16px;
+}
+
+.challenge-card {
+    box-sizing: border-box;
+    min-height: 200px;
+    padding: 16px;
+    border: 2px solid #303640;
+    border-radius: 8px;
+    background-color: #f4f6f7;
+    display: flex;
+    flex-direction: column;
+}
+
+.challenge-card h3 {
+    margin: 0 0 12px;
+}
+
+.challenge-card p {
+    margin: 0 0 16px;
+}
+
+.challenge-card button {
+    margin-top: auto;
+    padding: 8px 12px;
+}
+
+body.dark-mode .challenge-card {
+    background-color: #252b33;
+}
+
+@media (max-width: 650px) {
+    .challenge-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 440px) {
+    .challenge-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 .achievement-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, 100px);
@@ -131,4 +184,20 @@ button {
 body.dark-mode .achievement-square.locked {
     background-color: #49515a;
     border-color: #708090;
+}
+
+.challenge-card.completed {
+    background-color: #e6f4ea;
+    border-color: #00b758;
+}
+
+.challenge-card.completed button {
+    background-color: #104c2d;
+    color: #ffffff;
+    border-color: #00b758;
+}
+
+body.dark-mode .challenge-card.completed {
+    background-color: #203b2c;
+    color: #f1f3f5;
 }
