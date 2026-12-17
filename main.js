@@ -23,7 +23,8 @@ function createInitialGameData() {
             ach10AP: false, 
             achCompactize: false,
             achE5pps: false,
-            ach5Compactions: false
+            ach5Compactions: false,
+            achChallenges: false,
         },
         compactize: {
             compactizeAmounts: 0,
@@ -34,10 +35,17 @@ function createInitialGameData() {
             temporalCompactionLevel: 0,
             morePactLevel: 0,
             compactizePointsMult: 1,
-        }
+            unlockChallengesLevel: 0, 
+        },
+        challengeRewards: {
+            startWith150: false,
+            mainUpgradeCostsScaleSlower: false,
+},
     };
 }
 var gameData = createInitialGameData();
+let savedNormalGameData = null;
+let activeChallenge = null;
 
 function getclicksPerSecondIncrease() {
     return Math.pow(2, gameData.upgrades.moreAutoPoints.moreAutoPointsLevel);
@@ -78,6 +86,7 @@ function getEffectiveclicksPerSecondIncrease() {
 }
 
 function updateAchievements() {
+    if (activeChallenge !== null) return;
     if (gameData.points >= 50) {
         gameData.achievements.ach50Points = true;
     }
@@ -96,25 +105,31 @@ function updateAchievements() {
     if (gameData.compactize.compactizeAmounts >= 5) {
         gameData.achievements.ach5Compactions = true;
     }
+    if (gameData.compactize.unlockChallengesLevel > 0) {
+    gameData.achievements.achChallenges = true;
+    }
 
     const pointsAchievement = document.getElementById("achievementHomeIsWhereThePointsAre");
     const autoPointsAchievement = document.getElementById("achievementAutoPoints");
+    const PUTPAchievement = document.getElementById("achievementPickingUpThePace");
     const compactizeAchievement = document.getElementById("achievementCompacted");
     const fastNumeralsAchievement = document.getElementById("achievementFastNumerals");
     const QCIAchievement = document.getElementById("achievementQuiteCompactIndeed");
-    const PUTPAchievement = document.getElementById("achievementPickingUpThePace");
+    const NSVCAchievement = document.getElementById("achievementNotSoVeryChallenging")
     pointsAchievement.classList.toggle("locked", !gameData.achievements.ach50Points);
     pointsAchievement.classList.toggle("unlocked", gameData.achievements.ach50Points);
     autoPointsAchievement.classList.toggle("locked", !gameData.achievements.achAutoPoints);
     autoPointsAchievement.classList.toggle("unlocked", gameData.achievements.achAutoPoints);
+    PUTPAchievement.classList.toggle("locked", !gameData.achievements.ach10AP);
+    PUTPAchievement.classList.toggle("unlocked", gameData.achievements.ach10AP);
     compactizeAchievement.classList.toggle("locked", !gameData.achievements.achCompactize);
     compactizeAchievement.classList.toggle("unlocked", gameData.achievements.achCompactize);
     fastNumeralsAchievement.classList.toggle("locked", !gameData.achievements.achE5pps);
     fastNumeralsAchievement.classList.toggle("unlocked", gameData.achievements.achE5pps);
     QCIAchievement.classList.toggle("locked", !gameData.achievements.ach5Compactions);
     QCIAchievement.classList.toggle("unlocked", gameData.achievements.ach5Compactions);
-    PUTPAchievement.classList.toggle("locked", !gameData.achievements.ach10AP);
-    PUTPAchievement.classList.toggle("unlocked", gameData.achievements.ach10AP);
+    NSVCAchievement.classList.toggle("locked", !gameData.achievements.achChallenges);
+    NSVCAchievement.classList.toggle("unlocked", gameData.achievements.achChallenges);
 }
 
 function updateUI() {
@@ -125,15 +140,20 @@ function updateUI() {
     const currentClicksPerSecond = getEffectiveclicksPerSecond();
     const pointsDisplay = document.getElementById("points");
     const compactizeButton = document.getElementById("compactizeButton");
+    const normalProgress = savedNormalGameData ?? gameData;
+    document.getElementById("challengesNavButton").hidden =
+        normalProgress.compactize.unlockChallengesLevel < 1;
+    document.getElementById("compactizeNavButton").hidden =
+    normalProgress.compactize.compactizeAmounts < 1;
     pointsDisplay.hidden = reachedCompactizeThreshold;
     compactizeButton.hidden = !reachedCompactizeThreshold;
-    document.getElementById("compactizeNavButton").hidden = gameData.compactize.compactizeAmounts < 1;
     compactizeButton.innerHTML = "Compactize for + " + gameData.compactize.compactizePointsMult + " Compact Point";
     document.getElementById("compactPoints").innerHTML = gameData.compactize.compactPoints + " Compact Points";
     pointsDisplay.innerHTML = Math.floor(gameData.points) + " Points";
     document.getElementById("clicksPerSecond").innerHTML = Math.round(getEffectiveclicksPerSecond() * 100) / 100 + " cps";
     document.getElementById("timePlayed").innerHTML = gameData.timePlayed;
-    document.getElementById("getPoints").disabled = reachedCompactizeThreshold;
+    document.getElementById("getPoints").disabled =
+        reachedCompactizeThreshold || activeChallenge === "challenge1";
     document.getElementById("buyPointsPerClick").disabled = reachedCompactizeThreshold;
     document.getElementById("buyClicksPerSecond").disabled = reachedCompactizeThreshold;
     document.getElementById("buyMoreAutoPoints").disabled = reachedCompactizeThreshold;
@@ -160,15 +180,53 @@ function updateUI() {
     const morePactButton = document.getElementById("buyMorePact");
     const morePactDisabled = morePactLevel > 0 || gameData.compactize.compactPoints < 8;
     morePactButton.disabled = morePactDisabled;
-    morePactButton.innerHTML = "More Pact (Cost: 8 Compact Points) - Doubles Compact Point gain. Currently: 2x" + (morePactLevel > 0 ? " (BOUGHT" : gameData.compactize.compactPoints < 8 ? " (Need 8 Compact Points)" : "");
+    morePactButton.innerHTML = "More Pact (Cost: 8 Compact Points) - Doubles Compact Point gain. Currently: 2x" + (morePactLevel > 0 ? " (BOUGHT)" : gameData.compactize.compactPoints < 8 ? " (Need 8 Compact Points)" : "");
     updateAchievements();
+    const unlockChallengesLevel = gameData.compactize.unlockChallengesLevel;
+    const unlockChallengesButton = document.getElementById("buyUnlockChallenges");
+    const unlockChallengesDisabled = unlockChallengesLevel > 0 || gameData.compactize.compactPoints < 20;
+    unlockChallengesButton.disabled = unlockChallengesDisabled;
+    unlockChallengesButton.innerHTML = "Unlock Challenges (Cost: 20 Compact Points)" + (unlockChallengesLevel > 0 ? " (BOUGHT)" : gameData.compactize.compactPoints < 20 ? " (Need 20 Compact Points)" : "")
+    const inChallenge = activeChallenge !== null;
+    document.getElementById("exitChallengeButton").hidden = !inChallenge;
+    const challengeStatus = document.getElementById("challengeStatus");
+    challengeStatus.hidden = !inChallenge;
+    challengeStatus.textContent = inChallenge
+        ? `You are currently in ${activeChallenge.replace("challenge", "Challenge ")}`
+        : "";
+    updateChallengeCardStyles();
+}
+function updateChallengeCardStyles() {
+    const progress = savedNormalGameData ?? gameData;
+    const rewards = progress.challengeRewards ?? {};
+    document.getElementById("challenge1Card").classList.toggle(
+        "completed",
+        Boolean(rewards.startWith150)
+    );
+    document.getElementById("challenge2Card").classList.toggle(
+        "completed",
+        Boolean(rewards.mainUpgradeCostsScaleSlower)
+    );
 }
 
 function getPoints() {
+    if (activeChallenge === "challenge1") return;
     if (gameData.points < COMPACTIZE_THRESHOLD) {
         gameData.points = Math.min(COMPACTIZE_THRESHOLD, gameData.points + gameData.pointsPerClick);
     }
     updateUI();
+}
+
+function applyUpgradeCostScaling(currentCost, nextCost) {
+    if (activeChallenge === "challenge2") {
+        return Math.floor(nextCost * 1.5);
+    }
+
+    if (gameData.challengeRewards.mainUpgradeCostsScaleSlower) {
+        return Math.floor(currentCost + (nextCost - currentCost) * 0.9);
+    }
+
+    return nextCost;
 }
 
 function getPointsPerSecond() {
@@ -177,33 +235,42 @@ function getPointsPerSecond() {
 }
 
 function buyPointsPerClick() {
-    if (gameData.points < COMPACTIZE_THRESHOLD && gameData.points >= gameData.pointsPerClickCost) {
-        gameData.points -= gameData.pointsPerClickCost;
+    const currentCost = gameData.pointsPerClickCost;
+
+    if (gameData.points < COMPACTIZE_THRESHOLD && gameData.points >= currentCost) {
+        gameData.points -= currentCost;
         gameData.pointsPerClick += getPointsPerClickUpgradeGain();
-        gameData.pointsPerClickCost *= 2;
-        gameData.pointsPerClickCost -= Math.floor(gameData.pointsPerClickCost / 4);
+        let nextCost = currentCost * 2;
+        nextCost -= Math.floor(nextCost / 4);
+        gameData.pointsPerClickCost =
+            applyUpgradeCostScaling(currentCost, nextCost);
         gameData.pointsPerClickLevel += 1;
         updateUI();
     }
 }
 
 function buyClicksPerSecond() {
-    if (gameData.points < COMPACTIZE_THRESHOLD && gameData.points >= gameData.clicksPerSecondCost) {
+    const currentCost = gameData.clicksPerSecondCost;
+    if (gameData.points < COMPACTIZE_THRESHOLD && gameData.points >= currentCost) {
         const clicksPerSecondIncrease = getclicksPerSecondIncrease();
-        gameData.points -= gameData.clicksPerSecondCost;
+        gameData.points -= currentCost;
         gameData.clicksPerSecond += clicksPerSecondIncrease;
         gameData.clicksPerSecondLevel += 1;
-        gameData.clicksPerSecondCost *= 2;
-        gameData.clicksPerSecondCost -= Math.floor(gameData.clicksPerSecondCost / 3);
+        let nextCost = currentCost * 2;
+        nextCost -= Math.floor(nextCost / 3);
+        gameData.clicksPerSecondCost =
+            applyUpgradeCostScaling(currentCost, nextCost);
         updateUI();
     }
 }
 
 function buyMoreAutoPoints() {
-    if (gameData.points < COMPACTIZE_THRESHOLD && gameData.points >= gameData.upgrades.moreAutoPoints.moreAutoPointsCost) {
-        gameData.points -= gameData.upgrades.moreAutoPoints.moreAutoPointsCost;
+    const currentCost = gameData.upgrades.moreAutoPoints.moreAutoPointsCost;
+    if (gameData.points < COMPACTIZE_THRESHOLD && gameData.points >= currentCost) {
+        gameData.points -= currentCost;
         gameData.upgrades.moreAutoPoints.moreAutoPointsLevel += 1;
-        gameData.upgrades.moreAutoPoints.moreAutoPointsCost *= 4;
+        gameData.upgrades.moreAutoPoints.moreAutoPointsCost =
+            applyUpgradeCostScaling(currentCost, currentCost * 4);
         gameData.clicksPerSecond *= 2;
         updateUI();
     }
@@ -217,6 +284,7 @@ function buyTemporalRadiation() {
         gameData.compactize.temporalRadiationDynamic = true;
     }
     updateUI();
+    saveGame();
 }
 
 function buyMulticlick() {
@@ -226,6 +294,7 @@ function buyMulticlick() {
         gameData.compactize.multiclickLevel = 1;
     }
     updateUI();
+    saveGame();
 }
 
 function buyTemporalCompaction() {
@@ -234,6 +303,7 @@ function buyTemporalCompaction() {
         gameData.compactize.temporalCompactionLevel = 1;
     }
     updateUI();
+    saveGame();
 }
 
 function buyMorePact() {
@@ -243,6 +313,19 @@ function buyMorePact() {
         gameData.compactize.morePactLevel = 1;
     }
     updateUI();
+    saveGame();
+}
+
+function buyUnlockChallenges() {
+    if (
+        gameData.compactize.compactPoints >= 20 &&
+        gameData.compactize.unlockChallengesLevel === 0
+    ) {
+        gameData.compactize.compactPoints -= 20;
+        gameData.compactize.unlockChallengesLevel = 1;
+    }
+    updateUI();
+    saveGame();
 }
 
 // --- SAVE & LOAD SYSTEM ---
@@ -254,6 +337,21 @@ function saveGame() {
     setTimeout(() => {
         saveBtn.innerHTML = "Save Game";
     }, 1500);
+
+    const dataToSave =
+    activeChallenge !== null && savedNormalGameData !== null
+        ? savedNormalGameData
+        : gameData;
+
+    localStorage.setItem("pointmanSave", JSON.stringify(dataToSave));
+    if (activeChallenge !== null && savedNormalGameData !== null) {
+        localStorage.setItem("pointmanChallengeSave", JSON.stringify({
+        activeChallenge,
+        gameData
+    }));
+    } else {
+        localStorage.removeItem("pointmanChallengeSave");
+    }
 }
 
 var mainGameLoop = window.setInterval(function() {
@@ -298,6 +396,10 @@ if (savegame !== null) {
         achievements: {
             ...gameData.achievements,
             ...(savegame.achievements || {})
+        },
+        challengeRewards: {
+            ...gameData.challengeRewards,
+            ...(savegame.challengeRewards || {})
         }
     };
     if (gameData.compactize.temporalRadiationLevel > 0 && !gameData.compactize.temporalRadiationDynamic) {
@@ -308,10 +410,25 @@ if (savegame !== null) {
     }
     updateUI();
 }
+const challengeSave = JSON.parse(
+    localStorage.getItem("pointmanChallengeSave")
+);
+if (
+    challengeSave?.activeChallenge &&
+    challengeSave.gameData &&
+    ["challenge1", "challenge2"].includes(challengeSave.activeChallenge)
+) {
+    savedNormalGameData = gameData;
+    activeChallenge = challengeSave.activeChallenge;
+    gameData = challengeSave.gameData;
+    updateUI();
+    tab("mainMenu");
+}
 
 function deleteSave() {
     if (confirm("Are you sure you want to delete your save? All progress will be lost!")) {
         localStorage.removeItem("pointmanSave");
+        localStorage.removeItem("pointmanChallengeSave");
         gameData = createInitialGameData();
         updateUI();
         tab("mainMenu");
@@ -325,6 +442,9 @@ function tab(menuId) {
     document.querySelectorAll(".menu").forEach(menu => {
         menu.style.display = menu === selectedMenu ? "block" : "none";
     });
+    if (menuId === "challengesMenu") {
+        updateChallengeCardStyles();
+    }
 }
 
 function setDarkMode(enabled) {
@@ -346,8 +466,30 @@ if (document.getElementById("mainMenu")) tab("mainMenu");
 function compactize() {
     if (gameData.points >= COMPACTIZE_THRESHOLD) {
         gameData.compactize.compactizeAmounts += 1;
-        gameData.compactize.compactPoints += 1;
-        gameData.points = 0;
+        gameData.compactize.compactPoints += gameData.compactize.compactizePointsMult;
+        if (activeChallenge === "challenge1") {
+            savedNormalGameData.challengeRewards.startWith150 = true;
+            gameData = savedNormalGameData;
+            savedNormalGameData = null;
+            activeChallenge = null;
+            updateUI();
+            updateChallengeCardStyles();
+            saveGame();
+            tab("mainMenu");
+            return;
+        }
+        if (activeChallenge === "challenge2") {
+            savedNormalGameData.challengeRewards.mainUpgradeCostsScaleSlower = true;
+            gameData = savedNormalGameData;
+            savedNormalGameData = null;
+            activeChallenge = null;
+            updateUI();
+            updateChallengeCardStyles();
+            saveGame();
+            tab("mainMenu");
+            return;
+        }
+        gameData.points = gameData.challengeRewards.startWith150 ? 150 : 0;
         gameData.pointsPerClick = 1;
         gameData.pointsPerClickCost = 50;
         gameData.pointsPerClickLevel = 0;
@@ -363,4 +505,48 @@ function compactize() {
         updateUI();
         saveGame();
     }
+}
+
+// CHALLENGES
+function startChallenge1() {
+    saveGame();
+    if (activeChallenge !== null) return;
+    if (activeChallenge === "challenge1") {
+    savedNormalGameData.challengeRewards.startWith150 = true;
+    savedNormalGameData.timePlayed = gameData.timePlayed; // add this
+    gameData = savedNormalGameData;
+    }
+    savedNormalGameData = gameData;
+    activeChallenge = "challenge1";
+    gameData = createInitialGameData();
+    gameData.timePlayed = savedNormalGameData.timePlayed;
+    gameData.points = 150;
+    updateUI();
+    tab("mainMenu");
+}
+
+function startChallenge2() {
+    saveGame();
+    if (activeChallenge !== null) return;
+    if (activeChallenge === "challenge2") {
+    savedNormalGameData.challengeRewards.mainUpgradeCostsScaleSlower = true;
+    savedNormalGameData.timePlayed = gameData.timePlayed; // add this
+    gameData = savedNormalGameData;
+    }
+    savedNormalGameData = gameData;
+    activeChallenge = "challenge2";
+    gameData = createInitialGameData();
+    gameData.timePlayed = savedNormalGameData.timePlayed;
+    updateUI();
+    tab("mainMenu");
+}
+
+function exitChallenge() {
+    if (activeChallenge === null) return;
+    savedNormalGameData.timePlayed = gameData.timePlayed;
+    gameData = savedNormalGameData;
+    savedNormalGameData = null;
+    activeChallenge = null;
+    updateUI();
+    tab("challengesMenu");
 }
